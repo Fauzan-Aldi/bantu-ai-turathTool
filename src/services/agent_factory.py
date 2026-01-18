@@ -1,12 +1,21 @@
 import logging
 from typing import List, Optional
-from agno.tools.mcp import MCPTools
+# from agno.tools.mcp import MCPTools  # Removed MCPTools
 from ..tools.tavily_service import TurathTavilyTools
 from ..tools.scientific_service import TurathScientificTools
 from ..agents.turath_query import create_turath_query_agent
 from ..agents.turath_writer import create_turath_writer_agent
 from ..agents.fact_checker import create_fact_checker_agent
 from ..teams.turath_editor import create_turath_editor_team
+from src.turath_skill.scripts.turath_tools import (
+    search_library,
+    get_book_details,
+    get_page_content,
+    get_author_bio,
+    get_filter_ids,
+    list_all_categories,
+    list_all_authors,
+)
 
 
 class AgentService:
@@ -52,12 +61,23 @@ class AgentService:
 
     async def initialize_agents(
         self,
-        mcp_tools: MCPTools,
+        # mcp_tools: MCPTools, # Removed MCPTools parameter
         tavily_api_key: Optional[str] = None,
         enable_scientific_search: bool = True,
     ):
         """Initialize all agents and teams"""
         try:
+            # Define Turath Tools
+            turath_tools = [
+                search_library,
+                get_book_details,
+                get_page_content,
+                get_author_bio,
+                get_filter_ids,
+                list_all_categories,
+                list_all_authors,
+            ]
+
             # Initialize TavilyTools if API key is provided
             tavily_tools = None
             if tavily_api_key:
@@ -68,20 +88,20 @@ class AgentService:
             if enable_scientific_search:
                 scientific_tools = self.initialize_scientific_tools()
 
-            # Create agents with MCP, Tavily, and Scientific tools
+            # Create agents with Turath Tools, Tavily, and Scientific tools
             self.logger.info(
-                "Creating agents with MCPTools, TavilyTools, and Scientific Tools..."
+                "Creating agents with Turath Tools, TavilyTools, and Scientific Tools..."
             )
             turath_query_agent = create_turath_query_agent(
-                mcp_tools_instance=mcp_tools,
+                turath_tools=turath_tools,
                 tavily_tools_instance=tavily_tools,
                 scientific_tools_instance=scientific_tools,
             )
             await turath_query_agent.initialize()
 
-            # TurathWriterAgent and FactCheckerAgent also get MCPTools
-            turath_writer_agent = create_turath_writer_agent(mcp_tools)
-            fact_checker_agent = create_fact_checker_agent(mcp_tools)
+            # TurathWriterAgent and FactCheckerAgent also get Turath Tools
+            turath_writer_agent = create_turath_writer_agent(turath_tools)
+            fact_checker_agent = create_fact_checker_agent(turath_tools)
 
             # Store agents
             self.agents = {

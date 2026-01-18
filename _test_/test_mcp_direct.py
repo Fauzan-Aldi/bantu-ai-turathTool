@@ -1,47 +1,63 @@
+#!/usr/bin/env python3
+"""
+Test direct function calls (tanpa MCP)
+"""
 import asyncio
-from agno.tools.mcp import MCPTools
+import sys
+import os
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from src.turath_skill.scripts.turath_tools import (
+    list_all_categories,
+    get_filter_ids,
+    search_library,
+)
 
 
-async def test_mcp_direct():
-    print("Testing direct MCP function calls...")
+async def test_direct_functions():
+    print("Testing direct function calls (tanpa MCP)...")
+    print("=" * 60)
 
-    async with MCPTools(transport="sse", url="http://localhost:8001/sse") as mcp_tools:
-        print("✅ MCPTools connected")
-        print(f"Available functions: {list(mcp_tools.functions.keys())}")
+    # Test list_all_categories
+    print("\n=== Testing list_all_categories ===")
+    try:
+        result = await list_all_categories()
+        cats = result.get("categories", [])
+        print(f"✅ Ditemukan {len(cats)} kategori")
+        if cats:
+            print(f"   Contoh: {[c['name'] for c in cats[:5]]}")
+    except Exception as e:
+        print(f"❌ Error: {e}")
 
-        # Test list_all_categories first to see what's available
-        print("\n=== Testing list_all_categories ===")
+    # Test get_filter_ids with different terms
+    print("\n=== Testing get_filter_ids ===")
+    test_terms = ["فقه", "الفقه", "نحو", "حديث"]
+
+    for term in test_terms:
         try:
-            result = await mcp_tools.session.call_tool("list_all_categories", {})
-            print(f"Categories result: {result}")
-
-            if hasattr(result, "content") and result.content:
-                for content_item in result.content:
-                    if hasattr(content_item, "text"):
-                        print(f"Categories: {content_item.text}")
-
+            result = await get_filter_ids(category_name=term)
+            cat_ids = result.get("category_ids")
+            print(f"✅ Term '{term}': category_ids = {cat_ids}")
         except Exception as e:
-            print(f"❌ Error calling list_all_categories: {e}")
+            print(f"❌ Error with term '{term}': {e}")
 
-        # Test get_filter_ids with different terms
-        print("\n=== Testing get_filter_ids with different terms ===")
-        test_terms = ["فقه", "الفقه", "فقه الشافعي", "نحو"]
+    # Test search_library
+    print("\n=== Testing search_library ===")
+    try:
+        result = await search_library(q="صحيح البخاري", precision=3)
+        count = result.get("count", 0)
+        data = result.get("data", [])
+        print(f"✅ Search 'صحيح البخاري': {count} total, {len(data)} returned")
+        if data:
+            first = data[0]
+            print(f"   First result: {first.get('local_book_name', 'N/A')}")
+    except Exception as e:
+        print(f"❌ Error: {e}")
 
-        for term in test_terms:
-            try:
-                result = await mcp_tools.session.call_tool(
-                    "get_filter_ids", {"category_name": term}
-                )
-                print(f"Term '{term}': {result}")
-
-                if hasattr(result, "content") and result.content:
-                    for content_item in result.content:
-                        if hasattr(content_item, "text"):
-                            print(f"  Content: {content_item.text}")
-
-            except Exception as e:
-                print(f"❌ Error with term '{term}': {e}")
+    print("\n" + "=" * 60)
+    print("✅ All direct function tests completed!")
 
 
 if __name__ == "__main__":
-    asyncio.run(test_mcp_direct())
+    asyncio.run(test_direct_functions())

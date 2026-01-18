@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from agno.playground import Playground
-from agno.tools.mcp import MCPTools
+# from agno.tools.mcp import MCPTools # Removed
 from ..config import settings
 from ..services.agent_factory import AgentService
 from .workflow_routes import router as workflow_router
@@ -24,34 +24,31 @@ async def lifespan(app: FastAPI):
     """FastAPI lifespan context manager for startup and shutdown"""
     # Startup
     logger.info("🚀 Starting Turath AI application...")
-    logger.info(f"🔗 Connecting to MCP server at {settings.mcp_server_url}...")
-
+    
     try:
-        async with MCPTools(transport="sse", url=settings.mcp_server_url) as mcp_tools:
-            logger.info("✅ Successfully connected to MCP server")
+        # Initialize agent service
+        agent_service = AgentService()
+        # Initialize agents (using local Turath tools now, no MCP)
+        agents, teams = await agent_service.initialize_agents()
 
-            # Initialize agent service
-            agent_service = AgentService()
-            agents, teams = await agent_service.initialize_agents(mcp_tools)
+        # Store agent service in app state for workflow access
+        app.state.agent_service = agent_service
 
-            # Store agent service in app state for workflow access
-            app.state.agent_service = agent_service
+        # Create Agno Playground
+        playground = Playground(
+            teams=list(teams.values()),
+            agents=list(agents.values()),
+        )
 
-            # Create Agno Playground
-            playground = Playground(
-                teams=list(teams.values()),
-                agents=list(agents.values()),
-            )
+        # Get playground app and include its routes
+        playground_app = playground.get_app()
+        app.include_router(playground_app.router)
 
-            # Get playground app and include its routes
-            playground_app = playground.get_app()
-            app.include_router(playground_app.router)
+        logger.info("🎯 Agno Playground initialized and routes included")
+        logger.info("📋 Workflow routes added at /workflows")
+        logger.info("🌟 Application startup complete!")
 
-            logger.info("🎯 Agno Playground initialized and routes included")
-            logger.info("📋 Workflow routes added at /workflows")
-            logger.info("🌟 Application startup complete!")
-
-            yield
+        yield
 
     except Exception as e:
         logger.error(f"❌ Failed to initialize application: {e}")
@@ -111,7 +108,6 @@ def create_app() -> FastAPI:
             "components": {
                 "playground": "active",
                 "workflows": "active",
-                "mcp_connection": "active",
             },
         }
 

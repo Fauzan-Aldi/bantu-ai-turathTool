@@ -2,20 +2,28 @@ import os
 from agno.team import Team
 from ..agents.turath_query import create_turath_query_agent, TurathQueryAgent
 from ..agents.turath_team_manager import TurathTeamManagerAgent
-from agno.tools.mcp import MCPTools
+# from agno.tools.mcp import MCPTools # Removed
 from ..config import settings
 from typing import List, Any
 from agno.models.openai.like import OpenAILike
+from src.turath_skill.scripts.turath_tools import (
+    search_library,
+    get_book_details,
+    get_page_content,
+    get_author_bio,
+    get_filter_ids,
+    list_all_categories,
+    list_all_authors,
+)
 
 
 def get_turath_query_agent_instance(
-    mcp_tools_instance: MCPTools = None,
+    turath_tools: List[Any] = None,
 ) -> TurathQueryAgent:
     """Gets an instance of the TurathQueryAgent using the factory method."""
-    # create_turath_query_agent no longer uses mcp_tools_instance for dynamic discovery
     return create_turath_query_agent(
-        mcp_tools_instance=mcp_tools_instance
-    )  # Pass mcp_tools_instance
+        turath_tools=turath_tools
+    )
 
 
 def get_turath_team_manager_agent_instance(tools: List[Any] = None):
@@ -26,34 +34,24 @@ def get_turath_team_manager_agent_instance(tools: List[Any] = None):
 
 
 async def get_turath_research_team() -> Team:
-    # Get MCP_SERVER_URL from environment or settings
-    mcp_server_url_val = os.getenv(
-        "MCP_SERVER_URL", settings.mcp_server_url or "http://127.0.0.1:8001"
-    )
+    # Define Turath Tools
+    turath_tools = [
+        search_library,
+        get_book_details,
+        get_page_content,
+        get_author_bio,
+        get_filter_ids,
+        list_all_categories,
+        list_all_authors,
+    ]
 
-    mcp_tools = None  # This might still be used by the Team or Manager directly
-    try:
-        print(
-            f" [Team] Initializing MCPTools with URL: {mcp_server_url_val} using SSE transport..."
-        )
-        mcp_tools = MCPTools(transport="sse", url=mcp_server_url_val)
-        print("[Team] MCPTools Initialized.")
-
-        print("[Team] MCPTools instance ready for agent use.")
-
-    except Exception as e:
-        print(
-            f"[Team] WARNING: Could not initialize MCPTools in get_turath_research_team. Error: {e}"
-        )
-        mcp_tools = None
-
-    # Pass MCPTools to the manager agent if initialized
-    manager_agent_tools = [mcp_tools] if mcp_tools else []
+    # Pass Turath Tools to the manager agent
+    manager_agent_tools = turath_tools
     manager_agent = get_turath_team_manager_agent_instance(tools=manager_agent_tools)
 
-    # TurathQueryAgent gets the MCPTools object
+    # TurathQueryAgent gets the Turath Tools
     turath_query_member_agent = get_turath_query_agent_instance(
-        mcp_tools_instance=mcp_tools
+        turath_tools=turath_tools
     )
     if hasattr(turath_query_member_agent, "initialize") and callable(
         getattr(turath_query_member_agent, "initialize")

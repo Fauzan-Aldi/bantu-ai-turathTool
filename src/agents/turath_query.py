@@ -134,25 +134,23 @@ class TurathQueryAgent(Agent):  # Corrected: Only inherits from Agent
 
 
 def create_turath_query_agent(
-    mcp_tools_instance=None, tavily_tools_instance=None, scientific_tools_instance=None
+    turath_tools=None, tavily_tools_instance=None, scientific_tools_instance=None
 ) -> TurathQueryAgent:
     """
     Factory function to create a TurathQueryAgent instance with structured output.
-    mcp_tools_instance should be an MCPTools object.
+    turath_tools should be a list of callable functions (direct tool integration).
     tavily_tools_instance should be a TurathTavilyTools object for web search.
     scientific_tools_instance should be a TurathScientificTools object for scientific literature.
     """
     agent_tools = []
 
-    # Add MCP tools for internal Islamic database
-    if mcp_tools_instance:
-        mcp_tools_instance.include_tools = [
-            "get_filter_ids",
-            "search_library",
-            "list_all_categories",
-            "get_book_details",
-        ]
-        agent_tools.append(mcp_tools_instance)
+    # Add Turath tools for internal Islamic database
+    if turath_tools:
+        # If it's a list (which it should be now), extend
+        if isinstance(turath_tools, list):
+            agent_tools.extend(turath_tools)
+        else:
+            agent_tools.append(turath_tools)
 
     # Add Tavily tools for web search
     if tavily_tools_instance:

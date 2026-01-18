@@ -55,13 +55,17 @@ class TurathWriterAgentConfig(BaseAgentConfig):
         ]
 
 
-def create_turath_writer_agent(mcp_tools) -> Agent:
+def create_turath_writer_agent(turath_tools) -> Agent:
     """Create and configure the Turath Article Writer Agent"""
+    
+    # Ensure tools is a list
+    tools_list = turath_tools if isinstance(turath_tools, list) else [turath_tools]
+
     config = TurathWriterAgentConfig(
         name="Turath Article Writer Agent",
         instructions=TurathWriterAgentConfig.get_instructions(),
         table_name="turath_article_writer_agent",
-        tools=[mcp_tools],
+        tools=tools_list,
     )
 
     return AgentFactory.create_agent(config)

@@ -62,13 +62,17 @@ class FactCheckerAgentConfig(BaseAgentConfig):
         ]
 
 
-def create_fact_checker_agent(mcp_tools) -> Agent:
+def create_fact_checker_agent(turath_tools) -> Agent:
     """Create and configure the Fact Checker Agent"""
+    
+    # Ensure tools is a list
+    tools_list = turath_tools if isinstance(turath_tools, list) else [turath_tools]
+
     config = FactCheckerAgentConfig(
         name="Turath Fact-Checker Agent",
         instructions=FactCheckerAgentConfig.get_instructions(),
         table_name="turath_fact_checker_agent",
-        tools=[mcp_tools],
+        tools=tools_list,
     )
 
     return AgentFactory.create_agent(config)

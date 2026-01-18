@@ -3,7 +3,7 @@ import uvicorn
 from contextlib import asynccontextmanager
 from src.services.agent_factory import AgentService
 from src.api.v1_router import create_v1_router
-from agno.tools.mcp import MCPTools
+# from agno.tools.mcp import MCPTools # Removed
 from fastapi.middleware.cors import CORSMiddleware
 from src.config.settings import settings
 
@@ -12,37 +12,28 @@ agent_service = AgentService()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    mcp_server_url = settings.mcp_server_url
+    print("🚀 Initializing Agents...")
+    await agent_service.initialize_agents(
+        tavily_api_key=settings.tavily_api_key,  # Add Tavily API key support
+    )
+    app.state.agent_service = agent_service
+    from src.workflows.turath_research_workflow import set_global_agent_service
 
-    print(f"🔧 Initializing MCPTools with URL: {mcp_server_url} using SSE transport...")
+    set_global_agent_service(agent_service)
+    print("✅ Agents Initialized and global service set.")
 
-    # Use MCPTools as async context manager for proper connection handling
-    async with MCPTools(transport="sse", url=mcp_server_url) as mcp_tools:
-        print("✅ MCPTools Initialized and connected.")
+    initialized_agent_instances = agent_service.get_all_agents()
 
-        print("🚀 Initializing Agents...")
-        await agent_service.initialize_agents(
-            mcp_tools=mcp_tools,
-            tavily_api_key=settings.tavily_api_key,  # Add Tavily API key support
-        )
-        app.state.agent_service = agent_service
-        from src.workflows.turath_research_workflow import set_global_agent_service
+    v1_api_router = await create_v1_router(
+        initialized_agents=initialized_agent_instances,
+        agent_service=agent_service,  # Pass agent service to inject into workflows
+    )
+    app.include_router(v1_api_router)
+    print("✅ V1 API Router with Playground included.")
 
-        set_global_agent_service(agent_service)
-        print("✅ Agents Initialized and global service set.")
+    yield
 
-        initialized_agent_instances = agent_service.get_all_agents()
-
-        v1_api_router = await create_v1_router(
-            initialized_agents=initialized_agent_instances,
-            agent_service=agent_service,  # Pass agent service to inject into workflows
-        )
-        app.include_router(v1_api_router)
-        print("✅ V1 API Router with Playground included.")
-
-        yield
-
-    print("ℹ️ Application shutdown and MCPTools disconnected.")
+    print("ℹ️ Application shutdown.")
 
 
 app = FastAPI(lifespan=lifespan)
