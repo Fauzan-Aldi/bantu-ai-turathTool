@@ -21,7 +21,7 @@ async def simulation_sharia_student():
     
     try:
         # Precision 0 (luas)
-        results = await search_library(q=keyword, precision=0)
+        results = await search_library(query=keyword, precision=0)
         data = results.get('data', [])
         
         print(f"   📊 Hasil Ditemukan: {len(data)} referensi.")

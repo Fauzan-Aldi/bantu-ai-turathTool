@@ -65,9 +65,9 @@ async def test_available_tools():
         print(f"  ❌ Error: {e}")
 
     # Test search_library
-    print("\n• search_library(q='القرآن')...")
+    print("\n• search_library(query='القرآن')...")
     try:
-        result = await turath_tools.search_library(q="القرآن", precision=3)
+        result = await turath_tools.search_library(query="القرآن", precision=3)
         print(f"  ✅ OK - {result.get('count', 0)} results")
     except Exception as e:
         print(f"  ❌ Error: {e}")
@@ -81,9 +81,9 @@ async def test_available_tools():
         print(f"  ❌ Error: {e}")
 
     # Test get_page_content
-    print("\n• get_page_content(book_id=9942, pg=1)...")
+    print("\n• get_page_content(book_id=9942, page_number=1)...")
     try:
-        result = await turath_tools.get_page_content(book_id=9942, pg=1)
+        result = await turath_tools.get_page_content(book_id=9942, page_number=1)
         text = result.get('text', '')
         print(f"  ✅ OK - {len(text)} chars")
     except Exception as e:

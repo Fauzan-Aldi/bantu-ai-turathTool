@@ -45,7 +45,7 @@ async def test_direct_functions():
     # Test search_library
     print("\n=== Testing search_library ===")
     try:
-        result = await search_library(q="صحيح البخاري", precision=3)
+        result = await search_library(query="صحيح البخاري", precision=3)
         count = result.get("count", 0)
         data = result.get("data", [])
         print(f"✅ Search 'صحيح البخاري': {count} total, {len(data)} returned")

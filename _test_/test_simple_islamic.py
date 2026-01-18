@@ -33,8 +33,8 @@ async def test_simple_islamic():
     # Step 2: Search library
     print("\n2. Mencari di perpustakaan...")
     search_result = await search_library(
-        q=query_term,
-        cat=cat_ids if cat_ids else None,
+        query=query_term,
+        category=int(cat_ids.split(',')[0]) if cat_ids else None,
         precision=3
     )
 

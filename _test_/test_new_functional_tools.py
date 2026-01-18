@@ -29,7 +29,7 @@ async def test_tools():
     # Test 2: Search Library 'صحيح البخاري'
     print("--- Test 2: Search Library 'صحيح البخاري' (API + DB Enrichment) ---")
     try:
-        results = await search_library(q="صحيح البخاري") 
+        results = await search_library(query="صحيح البخاري") 
         data = results.get('data', [])
         print(f"✅ Search returned {len(data)} results.")
         
